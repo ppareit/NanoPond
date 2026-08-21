@@ -40,19 +40,19 @@ class NanoPondActivityTest {
     @Test
     fun overflowMenuTogglesReportAndDetailPanels() {
         waitForAppContent()
-        composeRule.onNodeWithText("...").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Hide Report").performClick()
         composeRule.onNodeWithText("Report").assertDoesNotExist()
 
-        composeRule.onNodeWithText("...").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Hide Detail").performClick()
         composeRule.onNodeWithText("Detail").assertDoesNotExist()
 
-        composeRule.onNodeWithText("...").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Show Report").performClick()
         composeRule.onNodeWithText("Report").assertIsDisplayed()
 
-        composeRule.onNodeWithText("...").performClick()
+        composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Show Detail").performClick()
         composeRule.onNodeWithText("Detail").assertIsDisplayed()
     }
