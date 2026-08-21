@@ -17,6 +17,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -72,15 +73,15 @@ import kotlin.math.roundToInt
 
 class NanoPondActivity : ComponentActivity() {
 
-    val nanoPond: NanoPond = NanoPond()
+    private val viewModel: NanoPondViewModel by viewModels()
+
+    val nanoPond: NanoPond get() = viewModel.nanoPond
 
     private var nanoPondView: NanoPondView? = null
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.AppTheme)
         super.onCreate(savedInstanceState)
-
-        nanoPond.run()
 
         setContent {
             NanoPondApp()
@@ -99,7 +100,6 @@ class NanoPondActivity : ComponentActivity() {
         ) {
             var showReport by rememberSaveable { mutableStateOf(true) }
             var showDetail by rememberSaveable { mutableStateOf(true) }
-            var isRunning by rememberSaveable { mutableStateOf(true) }
             var pondView by remember { mutableStateOf<NanoPondView?>(null) }
 
             Scaffold(
@@ -107,16 +107,10 @@ class NanoPondActivity : ComponentActivity() {
                     AppBar(
                         showReport = showReport,
                         showDetail = showDetail,
-                        isRunning = isRunning,
+                        isRunning = viewModel.isRunning,
                         onToggleRun = {
-                            if (isRunning) {
-                                pondView?.setMode(NanoPondView.State.PAUSED)
-                                nanoPond.pauze()
-                            } else {
-                                pondView?.setMode(NanoPondView.State.RUNNING)
-                                nanoPond.run()
-                            }
-                            isRunning = !isRunning
+                            viewModel.toggleRunning()
+                            pondView?.setMode(renderMode(viewModel.isRunning))
                         },
                         onEdit = { createEditCellDialog()?.show() },
                         onToggleReport = { showReport = !showReport },
@@ -138,7 +132,7 @@ class NanoPondActivity : ComponentActivity() {
                             val view = NanoPondView(context, nanoPond)
                             nanoPondView = view
                             pondView = view
-                            view.setMode(NanoPondView.State.RUNNING)
+                            view.setMode(renderMode(viewModel.isRunning))
                             view
                         },
                         modifier = Modifier.fillMaxSize()
@@ -156,6 +150,9 @@ class NanoPondActivity : ComponentActivity() {
                                     ListView(context).apply {
                                         adapter = ReportListAdapter(this@NanoPondActivity, nanoPond)
                                     }
+                                },
+                                onRelease = { listView ->
+                                    (listView.adapter as? ReportListAdapter)?.stop()
                                 },
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -179,6 +176,9 @@ class NanoPondActivity : ComponentActivity() {
                                             nanoPond
                                         )
                                     }
+                                },
+                                onRelease = { listView ->
+                                    (listView.adapter as? DetailListAdapter)?.stop()
                                 },
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -441,6 +441,9 @@ class NanoPondActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        nanoPondView?.setMode(NanoPondView.State.RUNNING)
+        nanoPondView?.setMode(renderMode(viewModel.isRunning))
     }
+
+    private fun renderMode(running: Boolean) =
+        if (running) NanoPondView.State.RUNNING else NanoPondView.State.PAUSED
 }

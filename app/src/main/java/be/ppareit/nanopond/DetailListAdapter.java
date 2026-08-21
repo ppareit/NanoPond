@@ -44,15 +44,18 @@ public class DetailListAdapter extends BaseAdapter {
     private int mActiveX = -1;
     private int mActiveY = -1;
 
+    private final Thread mPollThread;
+    private volatile boolean mPolling = true;
+
     public DetailListAdapter(Context context, NanoPondView view, NanoPond np) {
         mActivity = (Activity) context;
         mNanopond = np;
         mView = view;
 
-        new Thread(() -> {
+        mPollThread = new Thread(() -> {
             try {
                 Thread.sleep(1000);
-                while (true) {
+                while (mPolling) {
                     mActivity.runOnUiThread(() -> {
                         if (mView.isCellActive()) {
                             mActiveX = mView.getActiveCellCol();
@@ -66,9 +69,16 @@ public class DetailListAdapter extends BaseAdapter {
                     Thread.sleep(100);
                 }
             } catch (InterruptedException e) {
-                throw new RuntimeException(e);
+                // interrupted by stop(), nothing left to do
             }
-        }).start();
+        });
+        mPollThread.start();
+    }
+
+    /** Stops polling, called when the hosting view goes away. */
+    public void stop() {
+        mPolling = false;
+        mPollThread.interrupt();
     }
 
     @Override

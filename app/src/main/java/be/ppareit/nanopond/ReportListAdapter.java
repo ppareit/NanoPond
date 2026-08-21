@@ -40,23 +40,33 @@ public class ReportListAdapter extends BaseAdapter {
     private NanoPond nanopond;
     private volatile NanoPond.Report report;
 
+    private final Thread pollThread;
+    private volatile boolean polling = true;
+
     public ReportListAdapter(Context context, NanoPond np) {
         activity = (Activity) context;
         nanopond = np;
         report = nanopond.getReport();
 
-        new Thread(() -> {
+        pollThread = new Thread(() -> {
             try {
                 Thread.sleep(1000);
-                while (true) {
+                while (polling) {
                     report = nanopond.getReport();
                     activity.runOnUiThread(() -> notifyDataSetChanged());
                     Thread.sleep(100);
                 }
             } catch (InterruptedException e) {
-                throw new RuntimeException(e);
+                // interrupted by stop(), nothing left to do
             }
-        }).start();
+        });
+        pollThread.start();
+    }
+
+    /** Stops polling, called when the hosting view goes away. */
+    public void stop() {
+        polling = false;
+        pollThread.interrupt();
     }
 
     @Override

@@ -5,10 +5,12 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
+import android.view.SurfaceHolder
 import android.view.SurfaceView
 import net.vrallev.android.cat.Cat
 
-abstract class GameLoopView(context: Context, attrs: AttributeSet? = null) : SurfaceView(context, attrs),
+abstract class GameLoopView(context: Context, attrs: AttributeSet? = null) :
+    SurfaceView(context, attrs),
     Runnable {
 
     private var isRunning = false
@@ -27,34 +29,53 @@ abstract class GameLoopView(context: Context, attrs: AttributeSet? = null) : Sur
         textSize = 32f
     }
 
-    @SuppressLint("WrongCall")
+    init {
+        // draw a single frame so that even during a pause we keep everything visible
+        holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                if (!isRunning) drawFrame()
+            }
+
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, w: Int, h: Int) {
+                if (!isRunning) drawFrame()
+            }
+
+            override fun surfaceDestroyed(holder: SurfaceHolder) {}
+        })
+    }
+
     override fun run() {
         while (isRunning) {
-            var canvas: Canvas? = null
             // always give the system some time
             sleepIgnoreInterrupt(1)
-            try {
-                if (holder.surface.isValid) {
-                    canvas = holder.lockHardwareCanvas()
-                    if (canvas != null) {
-                        synchronized(holder) {
-                            canvas.save()
-                            onDraw(canvas)
-                            drawFps(canvas)
-                        }
-                    }
-                }
-            } finally {
+            drawFrame()
+            sleepIfNeeded()
+            updateFps()
+        }
+    }
+
+    @SuppressLint("WrongCall")
+    private fun drawFrame() {
+        var canvas: Canvas? = null
+        try {
+            if (holder.surface.isValid) {
+                canvas = holder.lockHardwareCanvas()
                 if (canvas != null) {
-                    try {
-                        holder.unlockCanvasAndPost(canvas)
-                    } catch (_: IllegalMonitorStateException) {
-                        // The surface can be torn down while the draw loop is stopping.
+                    synchronized(holder) {
+                        canvas.save()
+                        onDraw(canvas)
+                        drawFps(canvas)
                     }
                 }
             }
-            sleepIfNeeded()
-            updateFps()
+        } finally {
+            if (canvas != null) {
+                try {
+                    holder.unlockCanvasAndPost(canvas)
+                } catch (_: IllegalMonitorStateException) {
+                    // The surface can be torn down while the draw loop is stopping.
+                }
+            }
         }
     }
 

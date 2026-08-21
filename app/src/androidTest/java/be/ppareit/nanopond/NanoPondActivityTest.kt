@@ -7,7 +7,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import be.ppareit.nanopond.core.NanoPond
 import be.ppareit.nanopond.gui.NanoPondActivity
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +55,34 @@ class NanoPondActivityTest {
         composeRule.onNodeWithText("...").performClick()
         composeRule.onNodeWithText("Show Detail").performClick()
         composeRule.onNodeWithText("Detail").assertIsDisplayed()
+    }
+
+    @Test
+    fun simulationSurvivesActivityRecreation() {
+        waitForAppContent()
+
+        lateinit var pondBefore: NanoPond
+        var yearBefore = 0L
+        composeRule.activityRule.scenario.onActivity { activity ->
+            pondBefore = activity.nanoPond
+            yearBefore = activity.nanoPond.report.year
+        }
+
+        composeRule.activityRule.scenario.recreate()
+        waitForAppContent()
+
+        composeRule.activityRule.scenario.onActivity { activity ->
+            assertSame(
+                "the pond is rebuilt on recreation",
+                pondBefore,
+                activity.nanoPond
+            )
+            val yearAfter = activity.nanoPond.report.year
+            assertTrue(
+                "the year went backwards: $yearBefore -> $yearAfter",
+                yearAfter >= yearBefore
+            )
+        }
     }
 
     private fun waitForAppContent() {
