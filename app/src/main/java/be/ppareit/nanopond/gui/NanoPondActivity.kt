@@ -21,7 +21,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -39,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -202,16 +205,15 @@ class NanoPondActivity : ComponentActivity() {
     ) {
         var menuExpanded by remember { mutableStateOf(false) }
 
-        CenterAlignedTopAppBar(
-            title = { Text(stringResource(R.string.app_name)) },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = Color(0xEE101817),
-                scrolledContainerColor = Color.Unspecified,
-                navigationIconContentColor = Color.Unspecified,
-                titleContentColor = Color.White,
-                actionIconContentColor = Color.White
-            ),
-            actions = {
+        val title: @Composable () -> Unit = { Text(stringResource(R.string.app_name)) }
+        val colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color(0xEE101817),
+            scrolledContainerColor = Color.Unspecified,
+            navigationIconContentColor = Color.Unspecified,
+            titleContentColor = Color.White,
+            actionIconContentColor = Color.White
+        )
+        val actions: @Composable RowScope.() -> Unit = {
                 IconButton(onClick = onToggleRun) {
                     Icon(
                         painter = painterResource(
@@ -276,8 +278,17 @@ class NanoPondActivity : ComponentActivity() {
                         )
                     }
                 }
+        }
+
+        BoxWithConstraints {
+            if (maxWidth >= 600.dp) {
+                // wide screen, centered title reads well
+                CenterAlignedTopAppBar(title = title, colors = colors, actions = actions)
+            } else {
+                // narrow screen, too cramped to center title
+                TopAppBar(title = title, colors = colors, actions = actions)
             }
-        )
+        }
     }
 
     @Composable
