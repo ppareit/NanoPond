@@ -135,6 +135,10 @@ class NanoPondActivity : ComponentActivity() {
                             view.setMode(renderMode(viewModel.isRunning))
                             view
                         },
+                        onRelease = { view ->
+                            view.setMode(NanoPondView.State.PAUSED)
+                            if (nanoPondView === view) nanoPondView = null
+                        },
                         modifier = Modifier.fillMaxSize()
                     )
 
@@ -435,8 +439,8 @@ class NanoPondActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        super.onPause()
         nanoPondView?.setMode(NanoPondView.State.PAUSED)
+        super.onPause()
     }
 
     override fun onResume() {
