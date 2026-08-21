@@ -15,14 +15,21 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import be.ppareit.nanopond.core.NanoPond
+import be.ppareit.nanopond.core.toGenomeHexDump
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.time.Duration.Companion.milliseconds
 
-private data class InfoRow(val label: String, val value: String)
+private data class InfoRow(
+    val label: String,
+    val value: String,
+    val monospace: Boolean = false
+)
 
 @Composable
 fun ReportPanel(
@@ -74,7 +81,7 @@ fun DetailPanel(
                 InfoRow("ID", cell.ID.toString()),
                 InfoRow("ParentID", cell.parentID.toString()),
                 InfoRow("Generation", cell.generation.toString()),
-                InfoRow("Hexa", cell.genome.toHexString()),
+                InfoRow("Hexa", cell.genome.toGenomeHexDump(), monospace = true),
                 InfoRow("Disassemble", cell.genome.disassemble(nanoPond))
             )
         }
@@ -121,7 +128,7 @@ private fun StackedInfoList(rows: List<InfoRow>, modifier: Modifier = Modifier) 
                     text = row.value,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.End,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = row.valueStyle()
                 )
             }
         }
@@ -149,18 +156,11 @@ private fun HorizontalInfoTable(rows: List<InfoRow>, modifier: Modifier = Modifi
                         .weight(VALUE_COLUMN_WEIGHT)
                         .padding(start = HORIZONTAL_COLUMN_GAP),
                     textAlign = TextAlign.End,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = row.valueStyle()
                 )
             }
         }
     }
-}
-
-private fun ByteArray.toHexString(): String {
-    val output = buildString {
-        this@toHexString.forEach { append(Integer.toHexString(it.toInt())) }
-    }
-    return output.substring(0, output.indexOf("ff") + 1)
 }
 
 private fun ByteArray.disassemble(nanoPond: NanoPond): String = buildString {
@@ -170,6 +170,11 @@ private fun ByteArray.disassemble(nanoPond: NanoPond): String = buildString {
         append(nanoPond.getInstructionName(instruction.toInt()))
         append('\n')
     }
+}
+
+@Composable
+private fun InfoRow.valueStyle(): TextStyle = with(MaterialTheme.typography) {
+    if (monospace) bodySmall.copy(fontFamily = FontFamily.Monospace) else bodyMedium
 }
 
 private val INITIAL_REFRESH_DELAY = 1_000.milliseconds
