@@ -13,7 +13,9 @@ abstract class GameLoopView(context: Context, attrs: AttributeSet? = null) :
     SurfaceView(context, attrs),
     Runnable {
 
+    @Volatile
     private var isRunning = false
+    private var isSurfaceAvailable = false
     private var gameThread: Thread? = null
 
     private var lastTime = System.currentTimeMillis()
@@ -33,6 +35,9 @@ abstract class GameLoopView(context: Context, attrs: AttributeSet? = null) :
         // draw a single frame so that even during a pause we keep everything visible
         holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
+                synchronized(this@GameLoopView) {
+                    isSurfaceAvailable = true
+                }
                 if (!isRunning) drawFrame()
             }
 
@@ -40,7 +45,11 @@ abstract class GameLoopView(context: Context, attrs: AttributeSet? = null) :
                 if (!isRunning) drawFrame()
             }
 
-            override fun surfaceDestroyed(holder: SurfaceHolder) {}
+            override fun surfaceDestroyed(holder: SurfaceHolder) {
+                synchronized(this@GameLoopView) {
+                    isSurfaceAvailable = false
+                }
+            }
         })
     }
 
@@ -55,10 +64,11 @@ abstract class GameLoopView(context: Context, attrs: AttributeSet? = null) :
     }
 
     @SuppressLint("WrongCall")
+    @Synchronized
     private fun drawFrame() {
         var canvas: Canvas? = null
         try {
-            if (holder.surface.isValid) {
+            if (isSurfaceAvailable && holder.surface.isValid) {
                 canvas = holder.lockHardwareCanvas()
                 if (canvas != null) {
                     synchronized(holder) {
