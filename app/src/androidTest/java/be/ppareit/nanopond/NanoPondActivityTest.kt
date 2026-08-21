@@ -1,5 +1,6 @@
 package be.ppareit.nanopond
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -8,8 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipe
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import be.ppareit.nanopond.core.NanoPond
@@ -66,11 +66,13 @@ class NanoPondActivityTest {
     fun swipeFromLeftEdgeOpensReport() {
         waitForAppContent()
         composeRule.onNodeWithTag(NanoPondActivity.POND_TAG)
-            .performTouchInput { swipeRight() }
+            .performTouchInput {
+                swipe(Offset(1f, center.y), Offset(width / 2f, center.y), 500)
+            }
         composeRule.onNodeWithText("Report").assertIsDisplayed()
 
         Espresso.pressBack()
-        composeRule.waitForIdle()
+        waitForTextToDisappear("Report")
         composeRule.onNodeWithText("Report").assertDoesNotExist()
     }
 
@@ -78,11 +80,13 @@ class NanoPondActivityTest {
     fun swipeFromRightEdgeOpensDetail() {
         waitForAppContent()
         composeRule.onNodeWithTag(NanoPondActivity.POND_TAG)
-            .performTouchInput { swipeLeft() }
+            .performTouchInput {
+                swipe(Offset(width - 1f, center.y), Offset(width / 2f, center.y), 500)
+            }
         composeRule.onNodeWithText("Detail").assertIsDisplayed()
 
         Espresso.pressBack()
-        composeRule.waitForIdle()
+        waitForTextToDisappear("Detail")
         composeRule.onNodeWithText("Detail").assertDoesNotExist()
     }
 
@@ -90,18 +94,22 @@ class NanoPondActivityTest {
     fun openingOneDrawerClosesTheOther() {
         waitForAppContent()
         composeRule.onNodeWithTag(NanoPondActivity.POND_TAG)
-            .performTouchInput { swipeRight() }
+            .performTouchInput {
+                swipe(Offset(1f, center.y), Offset(width / 2f, center.y), 500)
+            }
         composeRule.onNodeWithText("Report").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Show Detail").performClick()
         composeRule.onNodeWithText("Detail").assertIsDisplayed()
+        waitForTextToDisappear("Report")
         composeRule.onNodeWithText("Report").assertDoesNotExist()
     }
 
     @Test
     fun simulationSurvivesActivityRecreation() {
         waitForAppContent()
+        composeRule.onNodeWithContentDescription("Pause").performClick()
 
         lateinit var pondBefore: NanoPond
         var yearBefore = 0L
@@ -136,4 +144,11 @@ class NanoPondActivityTest {
             }
         }
     }
+
+    private fun waitForTextToDisappear(text: String) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
 }

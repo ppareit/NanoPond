@@ -21,11 +21,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -119,9 +122,9 @@ class NanoPondActivity : ComponentActivity() {
                 ) {
                     TwoSidedModalDrawer(
                         state = drawers,
-                        drawerWidth = PANEL_WIDTH,
+                        leftDrawerModifier = Modifier.panelWidth(),
+                        rightDrawerModifier = Modifier.panelWidth(),
                         drawerContainerColor = PANEL_COLOR,
-                        scrimColor = SCRIM_COLOR,
                         contentModifier = Modifier.testTag(POND_TAG),
                         leftDrawerContent = {
                             DrawerPanelContent(
@@ -399,9 +402,15 @@ class NanoPondActivity : ComponentActivity() {
     companion object {
         const val POND_TAG = "pond"
 
-        private val PANEL_WIDTH = 280.dp
+
+        // Sizes a panel to its content, but bounded, to control long hex strings
+        private fun Modifier.panelWidth() = this
+            .widthIn(min = PANEL_MIN_WIDTH, max = PANEL_MAX_WIDTH)
+            .width(IntrinsicSize.Max)
+
+        private val PANEL_MIN_WIDTH = 160.dp
+        private val PANEL_MAX_WIDTH = 320.dp
         private val BRAND_COLOR = Color(0xFF0F4B6B)
         private val PANEL_COLOR = Color(0xDD1F2933)
-        private val SCRIM_COLOR = Color(0x99000000)
     }
 }

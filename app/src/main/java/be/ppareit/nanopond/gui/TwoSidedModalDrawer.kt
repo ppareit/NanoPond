@@ -1,103 +1,97 @@
 package be.ppareit.nanopond.gui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DrawerState
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.rememberDrawerState
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.material3.DrawerDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+
+/** The physical screen edge a drawer is pinned to. */
+internal enum class DrawerSide { Left, Right }
 
 @Stable
-internal class TwoSidedDrawerState internal constructor(
-    internal val leftDrawerState: DrawerState,
-    internal val rightDrawerState: DrawerState,
-    private val coroutineScope: CoroutineScope
-) {
-    private val transitionMutex = Mutex()
+internal class TwoSidedDrawerState internal constructor(initialOpenSide: DrawerSide?) {
+    /** At most one drawer is open, so a single side identifies the whole state. */
+    var openSide: DrawerSide? by mutableStateOf(initialOpenSide)
+        private set
 
-    val isLeftOpen: Boolean get() = leftDrawerState.isOpen
-    val isRightOpen: Boolean get() = rightDrawerState.isOpen
+    val isLeftOpen: Boolean get() = openSide == DrawerSide.Left
+    val isRightOpen: Boolean get() = openSide == DrawerSide.Right
 
-    val isLeftVisible: Boolean
-        get() = leftDrawerState.currentValue == DrawerValue.Open ||
-                leftDrawerState.targetValue == DrawerValue.Open
-
-    val isRightVisible: Boolean
-        get() = rightDrawerState.currentValue == DrawerValue.Open ||
-                rightDrawerState.targetValue == DrawerValue.Open
-
-    fun openLeft() = transition {
-        rightDrawerState.close()
-        leftDrawerState.open()
+    fun openLeft() {
+        openSide = DrawerSide.Left
     }
 
-    fun openRight() = transition {
-        leftDrawerState.close()
-        rightDrawerState.open()
+    fun openRight() {
+        openSide = DrawerSide.Right
     }
 
-    fun closeLeft() = transition { leftDrawerState.close() }
-
-    fun closeRight() = transition { rightDrawerState.close() }
-
-    fun toggleLeft() = transition {
-        if (leftDrawerState.isOpen) leftDrawerState.close()
-        else {
-            rightDrawerState.close()
-            leftDrawerState.open()
-        }
+    fun closeLeft() {
+        if (isLeftOpen) close()
     }
 
-    fun toggleRight() = transition {
-        if (rightDrawerState.isOpen) rightDrawerState.close()
-        else {
-            leftDrawerState.close()
-            rightDrawerState.open()
-        }
+    fun closeRight() {
+        if (isRightOpen) close()
     }
 
-    private fun transition(block: suspend () -> Unit) {
-        coroutineScope.launch {
-            transitionMutex.withLock { block() }
-        }
+    fun toggleLeft() {
+        openSide = if (isLeftOpen) null else DrawerSide.Left
+    }
+
+    fun toggleRight() {
+        openSide = if (isRightOpen) null else DrawerSide.Right
+    }
+
+    fun close() {
+        openSide = null
+    }
+
+    companion object {
+        val Saver: Saver<TwoSidedDrawerState, String> = Saver(
+            save = { it.openSide?.name ?: NO_OPEN_SIDE },
+            restore = { saved ->
+                TwoSidedDrawerState(
+                    if (saved == NO_OPEN_SIDE) null else DrawerSide.valueOf(saved)
+                )
+            }
+        )
+
+        private const val NO_OPEN_SIDE = "none"
     }
 }
 
 @Composable
 internal fun rememberTwoSidedDrawerState(
-    initialLeftValue: DrawerValue = DrawerValue.Closed,
-    initialRightValue: DrawerValue = DrawerValue.Closed
-): TwoSidedDrawerState {
-    val leftDrawerState = rememberDrawerState(initialLeftValue)
-    val rightDrawerState = rememberDrawerState(initialRightValue)
-    val coroutineScope = rememberCoroutineScope()
-
-    return remember(leftDrawerState, rightDrawerState, coroutineScope) {
-        TwoSidedDrawerState(leftDrawerState, rightDrawerState, coroutineScope)
-    }
+    initialOpenSide: DrawerSide? = null
+): TwoSidedDrawerState = rememberSaveable(saver = TwoSidedDrawerState.Saver) {
+    TwoSidedDrawerState(initialOpenSide)
 }
 
 /**
@@ -106,127 +100,159 @@ internal fun rememberTwoSidedDrawerState(
 @Composable
 internal fun TwoSidedModalDrawer(
     state: TwoSidedDrawerState,
-    drawerWidth: Dp,
+    modifier: Modifier = Modifier,
+    leftDrawerModifier: Modifier,
+    rightDrawerModifier: Modifier,
     drawerContainerColor: Color,
-    scrimColor: Color,
     windowInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
     leftDrawerContent: @Composable ColumnScope.() -> Unit,
     rightDrawerContent: @Composable ColumnScope.() -> Unit,
-    modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val contentDirection = LocalLayoutDirection.current
 
-    PhysicalModalDrawer(
-        drawerState = state.rightDrawerState,
-        drawerDirection = LayoutDirection.Rtl,
-        contentDirection = contentDirection,
-        gesturesEnabled = state.isRightOpen,
-        drawerWidth = drawerWidth,
-        drawerContainerColor = drawerContainerColor,
-        scrimColor = scrimColor,
-        windowInsets = windowInsets,
-        drawerContent = {
-            if (state.isRightVisible) rightDrawerContent()
-        },
-        modifier = modifier
-    ) {
-        PhysicalModalDrawer(
-            drawerState = state.leftDrawerState,
-            drawerDirection = LayoutDirection.Ltr,
-            contentDirection = contentDirection,
-            gesturesEnabled = state.isLeftOpen,
-            drawerWidth = drawerWidth,
-            drawerContainerColor = drawerContainerColor,
-            scrimColor = scrimColor,
-            windowInsets = windowInsets,
-            drawerContent = {
-                if (state.isLeftVisible) leftDrawerContent()
-            },
-            modifier = Modifier.fillMaxSize(),
-            content = {
+    BackHandler(enabled = state.openSide != null) {
+        state.close()
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(modifier = modifier) {
+            CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
                 Box(
                     modifier = contentModifier
                         .fillMaxSize()
-                        .edgeSwipe(
-                            onOpenLeft = state::openLeft,
-                            onOpenRight = state::openRight
-                        )
+                        .dismissDrawerOnInteraction(state)
                 ) {
                     content()
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .fillMaxHeight()
+                            .width(EDGE_SWIPE_WIDTH)
+                            .horizontalSwipe(
+                                rightwards = contentDirection == LayoutDirection.Ltr,
+                                onSwipe = if (contentDirection == LayoutDirection.Ltr) {
+                                    state::openLeft
+                                } else {
+                                    state::openRight
+                                }
+                            )
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight()
+                            .width(EDGE_SWIPE_WIDTH)
+                            .horizontalSwipe(
+                                rightwards = contentDirection == LayoutDirection.Rtl,
+                                onSwipe = if (contentDirection == LayoutDirection.Ltr) {
+                                    state::openRight
+                                } else {
+                                    state::openLeft
+                                }
+                            )
+                    )
                 }
             }
-        )
-    }
-}
 
-/**
- * Opens a drawer when a drag starts near a physical edge and goes inwards. The hosted
- * content still receives taps and ordinary pans
- */
-private fun Modifier.edgeSwipe(
-    onOpenLeft: () -> Unit,
-    onOpenRight: () -> Unit
-) = pointerInput(onOpenLeft, onOpenRight) {
-    val edge = EDGE_SWIPE_WIDTH.toPx()
-    awaitEachGesture {
-        // An AndroidView may already have consumed the down; observe it anyway.
-        val down = awaitFirstDown(requireUnconsumed = false)
-        val fromLeft = down.position.x <= edge
-        val fromRight = down.position.x >= size.width - edge
-        if (!fromLeft && !fromRight) return@awaitEachGesture
-
-        var travelled = 0f
-        awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
-            travelled = overSlop
-            if (opensDrawer(fromLeft, overSlop)) change.consume()
-        } ?: return@awaitEachGesture
-
-        if (opensDrawer(fromLeft, travelled)) {
-            if (fromLeft) onOpenLeft() else onOpenRight()
+            if (state.isLeftOpen) {
+                DrawerSurface(
+                    modifier = leftDrawerModifier
+                        .align(Alignment.CenterStart)
+                        .horizontalSwipe(rightwards = false, onSwipe = state::close),
+                    shape = DrawerDefaults.shape,
+                    drawerContainerColor = drawerContainerColor,
+                    windowInsets = windowInsets,
+                    contentDirection = contentDirection,
+                    content = leftDrawerContent
+                )
+            }
+            if (state.isRightOpen) {
+                DrawerSurface(
+                    modifier = rightDrawerModifier
+                        .align(Alignment.CenterEnd)
+                        .horizontalSwipe(rightwards = true, onSwipe = state::close),
+                    shape = DrawerDefaults.shape.mirrored(),
+                    drawerContainerColor = drawerContainerColor,
+                    windowInsets = windowInsets,
+                    contentDirection = contentDirection,
+                    content = rightDrawerContent
+                )
+            }
         }
     }
 }
 
-private fun opensDrawer(fromLeft: Boolean, travelled: Float) =
-    if (fromLeft) travelled > 0f else travelled < 0f
+private fun Modifier.dismissDrawerOnInteraction(state: TwoSidedDrawerState) =
+    pointerInput(state) {
+        awaitEachGesture {
+            awaitFirstDown(
+                requireUnconsumed = false,
+                pass = PointerEventPass.Initial
+            )
+            state.close()
+        }
+    }
+
+/**
+ * Reports a horizontal drag that goes rightwards or leftwards.
+ * Taps, ordinary pans and vertical scrolls are left to the hosted content.
+ */
+private fun Modifier.horizontalSwipe(
+    rightwards: Boolean,
+    onSwipe: () -> Unit
+) = pointerInput(rightwards, onSwipe) {
+    awaitEachGesture {
+        // an AndroidView may already have consumed the down; observe it anyway.
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var travelled = 0f
+        awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
+            travelled = overSlop
+            if (goesRightwards(rightwards, overSlop)) change.consume()
+        } ?: return@awaitEachGesture
+
+        if (goesRightwards(rightwards, travelled)) {
+            onSwipe()
+        }
+    }
+}
+
+private fun goesRightwards(rightwards: Boolean, travelled: Float) =
+    if (rightwards) travelled > 0f else travelled < 0f
 
 private val EDGE_SWIPE_WIDTH = 48.dp
 
+/**
+ * Swaps the start and end corners. This whole component lays out left to right, so the
+ * drawer shape, which is rounded on the end side, needs mirroring for the right drawer.
+ */
+private fun Shape.mirrored(): Shape = when (this) {
+    is CornerBasedShape -> copy(
+        topStart = topEnd,
+        topEnd = topStart,
+        bottomEnd = bottomStart,
+        bottomStart = bottomEnd
+    )
+
+    else -> this
+}
+
 @Composable
-private fun PhysicalModalDrawer(
-    drawerState: DrawerState,
-    drawerDirection: LayoutDirection,
-    contentDirection: LayoutDirection,
-    gesturesEnabled: Boolean,
-    drawerWidth: Dp,
-    drawerContainerColor: Color,
-    scrimColor: Color,
-    windowInsets: WindowInsets,
-    drawerContent: @Composable ColumnScope.() -> Unit,
+private fun DrawerSurface(
     modifier: Modifier,
-    content: @Composable () -> Unit
+    shape: Shape,
+    contentDirection: LayoutDirection,
+    drawerContainerColor: Color,
+    windowInsets: WindowInsets,
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides drawerDirection) {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            gesturesEnabled = gesturesEnabled,
-            scrimColor = scrimColor,
-            drawerContent = {
-                ModalDrawerSheet(
-                    drawerState = drawerState,
-                    modifier = Modifier.width(drawerWidth),
-                    drawerContainerColor = drawerContainerColor,
-                    windowInsets = windowInsets
-                ) {
-                    CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
-                        drawerContent()
-                    }
-                }
-            },
-            modifier = modifier
-        ) {
+    Surface(
+        modifier = modifier.fillMaxHeight(),
+        shape = shape,
+        color = drawerContainerColor
+    ) {
+        Column(modifier = Modifier.windowInsetsPadding(windowInsets)) {
             CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
                 content()
             }
