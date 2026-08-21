@@ -12,7 +12,6 @@ import android.text.util.Linkify
 import android.view.View
 import android.webkit.WebView
 import android.widget.Button
-import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -53,9 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import be.ppareit.android.openRawTextFile
-import be.ppareit.nanopond.DetailListAdapter
 import be.ppareit.nanopond.R
-import be.ppareit.nanopond.ReportListAdapter
 import be.ppareit.nanopond.core.NanoPond
 import be.ppareit.nanopond.core.isValidGenomeHex
 import net.vrallev.android.cat.Cat
@@ -130,18 +127,8 @@ class NanoPondActivity : ComponentActivity() {
                             DrawerPanelContent(
                                 title = stringResource(R.string.report)
                             ) {
-                                AndroidView(
-                                    factory = { context ->
-                                        ListView(context).apply {
-                                            adapter = ReportListAdapter(
-                                                this@NanoPondActivity,
-                                                nanoPond
-                                            )
-                                        }
-                                    },
-                                    onRelease = { listView ->
-                                        (listView.adapter as? ReportListAdapter)?.stop()
-                                    },
+                                ReportPanel(
+                                    nanoPond = nanoPond,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -152,19 +139,9 @@ class NanoPondActivity : ComponentActivity() {
                             ) {
                                 val currentPondView = pondView
                                 if (currentPondView != null) {
-                                    AndroidView(
-                                        factory = { context ->
-                                            ListView(context).apply {
-                                                adapter = DetailListAdapter(
-                                                    this@NanoPondActivity,
-                                                    currentPondView,
-                                                    nanoPond
-                                                )
-                                            }
-                                        },
-                                        onRelease = { listView ->
-                                            (listView.adapter as? DetailListAdapter)?.stop()
-                                        },
+                                    DetailPanel(
+                                        nanoPond = nanoPond,
+                                        pondView = currentPondView,
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 }
