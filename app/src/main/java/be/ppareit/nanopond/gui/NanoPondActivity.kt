@@ -200,8 +200,10 @@ class NanoPondActivity : ComponentActivity() {
 
         CenterAlignedTopAppBar(
             title = { Text(stringResource(R.string.app_name)) },
-            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color(0xEE101817),
+                scrolledContainerColor = Color.Unspecified,
+                navigationIconContentColor = Color.Unspecified,
                 titleContentColor = Color.White,
                 actionIconContentColor = Color.White
             ),
