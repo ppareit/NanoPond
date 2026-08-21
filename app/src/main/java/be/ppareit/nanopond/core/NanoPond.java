@@ -27,9 +27,6 @@ import static java.lang.Thread.sleep;
 
 public class NanoPond {
 
-    /* All available instructions */
-    private final String[] names = {"ZERO", "FWD", "BACK", "INC", "DEC", "READG", "WRITEG", "READB",
-            "WRITEB", "LOOP", "REP", "TURN", "XCHG", "KILL", "SHARE", "STOP"};
     /*
      * Frequency of comprehensive reports-- lower values will provide more info while
      * slowing down the simulation. Higher values will give less frequent updates. This is
@@ -120,10 +117,6 @@ public class NanoPond {
         public long kills;
         public long replaced;
         public long shares;
-    }
-
-    public String getInstructionName(int instruction) {
-        return names[instruction];
     }
 
     public Report getReport() {

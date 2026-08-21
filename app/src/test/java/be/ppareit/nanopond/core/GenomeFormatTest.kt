@@ -37,4 +37,32 @@ class GenomeFormatTest {
 
         assertEquals(" 0  1234 5678\n 8  9a", genome.toGenomeHexDump())
     }
+
+    @Test
+    fun disassemblesOneInstructionPerLineInFixedWidthColumns() {
+        val genome = byteArrayOf(1, 9, 3, 6)
+
+        val expected = listOf(
+            " 0  FWD   ",
+            " 1  LOOP  ",
+            " 2  INC   ",
+            " 3  WRITEG"
+        ).joinToString("\n")
+        assertEquals(expected, genome.disassemble())
+    }
+
+    @Test
+    fun alignsIndexColumnPastNineInstructions() {
+        val genome = ByteArray(11) { 14 }
+
+        assertEquals(" 9  SHARE ", genome.disassemble().lines()[9])
+        assertEquals("10  SHARE ", genome.disassemble().lines()[10])
+    }
+
+    @Test
+    fun disassemblesTheLowNibbleOfNegativeBytes() {
+        val genome = byteArrayOf(0xff.toByte())
+
+        assertEquals(" 0  STOP  ", genome.disassemble())
+    }
 }

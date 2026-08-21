@@ -27,6 +27,21 @@ internal fun ByteArray.toGenomeHexDump(): String = buildString {
         }
 }
 
+/**
+ * Renders a genome as a disassembly listing, one instruction per line, every line
+ * prefixed with the decimal index of its instruction so the listing lines up with the
+ * hexdump grid.
+ */
+internal fun ByteArray.disassemble(): String = buildString {
+    this@disassemble.forEachIndexed { index, genomeByte ->
+        if (index > 0) append('\n')
+        append(index.toString().padStart(OFFSET_WIDTH))
+        append(OFFSET_GAP)
+        append(Instruction.of(genomeByte).name.padEnd(INSTRUCTION_NAME_WIDTH))
+    }
+}
+
+private val INSTRUCTION_NAME_WIDTH = Instruction.entries.maxOf { it.name.length }
 private const val HEX_DIGITS = "0123456789abcdef"
 private const val NIBBLES_PER_GROUP = 4
 private const val GROUPS_PER_LINE = 2

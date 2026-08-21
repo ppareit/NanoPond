@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import be.ppareit.nanopond.core.NanoPond
+import be.ppareit.nanopond.core.disassemble
 import be.ppareit.nanopond.core.toGenomeHexDump
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -82,7 +83,7 @@ fun DetailPanel(
                 InfoRow("ParentID", cell.parentID.toString()),
                 InfoRow("Generation", cell.generation.toString()),
                 InfoRow("Hexa", cell.genome.toGenomeHexDump(), monospace = true),
-                InfoRow("Disassemble", cell.genome.disassemble(nanoPond))
+                InfoRow("Disassemble", cell.genome.disassemble(), monospace = true)
             )
         }
     }
@@ -160,15 +161,6 @@ private fun HorizontalInfoTable(rows: List<InfoRow>, modifier: Modifier = Modifi
                 )
             }
         }
-    }
-}
-
-private fun ByteArray.disassemble(nanoPond: NanoPond): String = buildString {
-    this@disassemble.forEachIndexed { index, instruction ->
-        append(index)
-        append('\t')
-        append(nanoPond.getInstructionName(instruction.toInt()))
-        append('\n')
     }
 }
 
