@@ -96,6 +96,7 @@ class NanoPondActivity : ComponentActivity() {
         ) {
             var showReport by rememberSaveable { mutableStateOf(true) }
             var showDetail by rememberSaveable { mutableStateOf(true) }
+            var isRunning by rememberSaveable { mutableStateOf(true) }
             var pondView by remember { mutableStateOf<NanoPondView?>(null) }
 
             Scaffold(
@@ -103,13 +104,16 @@ class NanoPondActivity : ComponentActivity() {
                     AppBar(
                         showReport = showReport,
                         showDetail = showDetail,
-                        onRun = {
-                            pondView?.setMode(NanoPondView.State.RUNNING)
-                            nanoPond.run()
-                        },
-                        onPause = {
-                            pondView?.setMode(NanoPondView.State.PAUSED)
-                            nanoPond.pauze()
+                        isRunning = isRunning,
+                        onToggleRun = {
+                            if (isRunning) {
+                                pondView?.setMode(NanoPondView.State.PAUSED)
+                                nanoPond.pauze()
+                            } else {
+                                pondView?.setMode(NanoPondView.State.RUNNING)
+                                nanoPond.run()
+                            }
+                            isRunning = !isRunning
                         },
                         onEdit = { createEditCellDialog()?.show() },
                         onToggleReport = { showReport = !showReport },
@@ -187,8 +191,8 @@ class NanoPondActivity : ComponentActivity() {
     private fun AppBar(
         showReport: Boolean,
         showDetail: Boolean,
-        onRun: () -> Unit,
-        onPause: () -> Unit,
+        isRunning: Boolean,
+        onToggleRun: () -> Unit,
         onEdit: () -> Unit,
         onToggleReport: () -> Unit,
         onToggleDetail: () -> Unit,
@@ -208,27 +212,28 @@ class NanoPondActivity : ComponentActivity() {
                 actionIconContentColor = Color.White
             ),
             actions = {
-                IconButton(onClick = onRun) {
+                IconButton(onClick = onToggleRun) {
                     Icon(
-                        painter = painterResource(android.R.drawable.ic_media_play),
-                        contentDescription = stringResource(R.string.run_title)
-                    )
-                }
-                IconButton(onClick = onPause) {
-                    Icon(
-                        painter = painterResource(android.R.drawable.ic_media_pause),
-                        contentDescription = stringResource(R.string.pause_title)
+                        painter = painterResource(
+                            if (isRunning) R.drawable.ic_pause_24 else R.drawable.ic_play_arrow_24
+                        ),
+                        contentDescription = stringResource(
+                            if (isRunning) R.string.pause_title else R.string.run_title
+                        )
                     )
                 }
                 IconButton(onClick = onEdit) {
                     Icon(
-                        painter = painterResource(android.R.drawable.ic_menu_edit),
+                        painter = painterResource(R.drawable.ic_edit_24),
                         contentDescription = stringResource(R.string.edit_title)
                     )
                 }
                 Box {
                     IconButton(onClick = { menuExpanded = true }) {
-                        Text("...", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                        Icon(
+                            painter = painterResource(R.drawable.ic_more_vert_24),
+                            contentDescription = stringResource(R.string.more_options_title)
+                        )
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
