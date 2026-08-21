@@ -3,19 +3,23 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="horizontal"
     android:layout_height="wrap_content"
-    android:layout_width="200dp"
+    android:layout_width="match_parent"
     android:background="#7AAA">
     <TextView
         android:id="@+id/entry_key"
         android:text="@string/property"
-        android:layout_width="125dp"
+        android:paddingStart="8dp"
+        android:layout_width="0dp"
+        android:layout_weight="5"
         android:layout_height="wrap_content"
         android:background="#7AAA" />
 
     <TextView
         android:id="@+id/entry_value"
         android:gravity="right"
-        android:layout_width="100dp"
+        android:paddingEnd="8dp"
+        android:layout_width="0dp"
+        android:layout_weight="4"
         android:layout_height="wrap_content" />
 
 </LinearLayout>
