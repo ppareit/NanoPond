@@ -16,8 +16,10 @@ import be.ppareit.nanopond.core.NanoPond
 import be.ppareit.nanopond.gui.NanoPondActivity
 import be.ppareit.nanopond.gui.ABOUT_CONTENT_TAG
 import be.ppareit.nanopond.gui.HELP_CONTENT_TAG
+import be.ppareit.nanopond.gui.RESET_CONFIRM_TAG
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -83,6 +85,36 @@ class NanoPondActivityTest {
         composeRule.onNodeWithTag(ABOUT_CONTENT_TAG).assertIsDisplayed()
         composeRule.onNodeWithText("OK").performClick()
         composeRule.onNodeWithTag(ABOUT_CONTENT_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun resetCanBeCancelledOrConfirmed() {
+        waitForAppContent()
+        composeRule.onNodeWithContentDescription("Pause").performClick()
+
+        lateinit var originalPond: NanoPond
+        composeRule.activityRule.scenario.onActivity { activity ->
+            originalPond = activity.viewModel.nanoPond
+        }
+
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Reset").performClick()
+        composeRule.onNodeWithText("The current simulation will be permanently discarded.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            assertSame(originalPond, activity.viewModel.nanoPond)
+        }
+
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Reset").performClick()
+        composeRule.onNodeWithTag(RESET_CONFIRM_TAG).performClick()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            assertNotSame(originalPond, activity.viewModel.nanoPond)
+            assertEquals(originalPond.pondSizeX, activity.viewModel.nanoPond.pondSizeX)
+            assertEquals(originalPond.pondSizeY, activity.viewModel.nanoPond.pondSizeY)
+            assertEquals(false, activity.viewModel.isRunning)
+        }
     }
 
     @Test

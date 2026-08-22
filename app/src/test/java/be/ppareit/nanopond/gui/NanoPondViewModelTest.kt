@@ -1,6 +1,8 @@
 package be.ppareit.nanopond.gui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class NanoPondViewModelTest {
@@ -47,5 +49,43 @@ class NanoPondViewModelTest {
         assertEquals(25 to 50, pondDimensions(200, 400, 2f))
         assertEquals(75 to 25, pondDimensions(600, 200, 2f))
         assertEquals(1 to 1, pondDimensions(1, 1, 3f))
+    }
+
+    @Test fun resetReplacesPondAndPreservesPausedStateAndDimensions() {
+        val viewModel = NanoPondViewModel()
+        assertEquals(false, viewModel.canReset)
+        viewModel.toggleRunning()
+        viewModel.initializePond(40, 24, 2f)
+        assertEquals(true, viewModel.canReset)
+        val oldPond = viewModel.nanoPond
+
+        viewModel.resetPond()
+
+        assertNotSame(oldPond, viewModel.nanoPond)
+        assertEquals(oldPond.pondSizeX, viewModel.nanoPond.pondSizeX)
+        assertEquals(oldPond.pondSizeY, viewModel.nanoPond.pondSizeY)
+        assertEquals(false, viewModel.isRunning)
+    }
+
+    @Test fun resetBeforeInitializationFails() {
+        val viewModel = NanoPondViewModel()
+
+        val error = assertThrows(IllegalStateException::class.java) {
+            viewModel.resetPond()
+        }
+
+        assertEquals("Pond has not been initialized", error.message)
+    }
+
+    @Test fun resetPreservesRunningState() {
+        val viewModel = NanoPondViewModel()
+        viewModel.initializePond(40, 24, 2f)
+        val oldPond = viewModel.nanoPond
+
+        viewModel.resetPond()
+
+        assertNotSame(oldPond, viewModel.nanoPond)
+        assertEquals(true, viewModel.isRunning)
+        viewModel.toggleRunning()
     }
 }

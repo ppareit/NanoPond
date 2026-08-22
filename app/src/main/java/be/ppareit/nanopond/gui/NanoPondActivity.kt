@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -42,6 +44,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,14 +56,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import be.ppareit.android.openRawTextFile
 import be.ppareit.nanopond.R
 import be.ppareit.nanopond.core.NanoPond
@@ -105,7 +106,7 @@ class NanoPondActivity : ComponentActivity() {
         NanoPondTheme {
             val drawers = rememberTwoSidedDrawerState()
             var editorTarget by remember { mutableStateOf<CellEditorTarget?>(null) }
-            var openDialog by remember { mutableStateOf<InfoDialog?>(null) }
+            var activeDialog by remember { mutableStateOf<AppDialog?>(null) }
 
             Scaffold(
                 topBar = {
@@ -129,9 +130,11 @@ class NanoPondActivity : ComponentActivity() {
                         },
                         onToggleReport = drawers::toggleLeft,
                         onToggleDetail = drawers::toggleRight,
-                        onHelp = { openDialog = InfoDialog.Help },
+                        resetEnabled = viewModel.canReset,
+                        onReset = { activeDialog = AppDialog.ResetConfirmation },
+                        onHelp = { activeDialog = AppDialog.Help },
                         onFeedback = ::sendFeedback,
-                        onAbout = { openDialog = InfoDialog.About }
+                        onAbout = { activeDialog = AppDialog.About }
                     )
                 },
                 containerColor = Color.Black
@@ -178,9 +181,16 @@ class NanoPondActivity : ComponentActivity() {
                     }
                 )
             }
-            when (openDialog) {
-                InfoDialog.Help -> HelpDialog(onDismiss = { openDialog = null })
-                InfoDialog.About -> AboutDialog(onDismiss = { openDialog = null })
+            when (activeDialog) {
+                AppDialog.Help -> HelpDialog(onDismiss = { activeDialog = null })
+                AppDialog.About -> AboutDialog(onDismiss = { activeDialog = null })
+                AppDialog.ResetConfirmation -> ResetConfirmationDialog(
+                    onConfirm = {
+                        activeDialog = null
+                        viewModel.resetPond()
+                    },
+                    onDismiss = { activeDialog = null }
+                )
                 null -> Unit
             }
         }
@@ -213,19 +223,22 @@ class NanoPondActivity : ComponentActivity() {
                 }
             }
         ) {
-            AndroidView(
-                factory = { context ->
-                    NanoPondView(context, pond).also { view ->
-                        nanoPondView = view
-                        view.setMode(renderMode(viewModel.isRunning))
-                    }
-                },
-                onRelease = { view ->
-                    view.setMode(NanoPondView.State.PAUSED)
-                    if (nanoPondView === view) nanoPondView = null
-                },
-                modifier = Modifier.fillMaxSize()
-            )
+            key(pond) {
+                AndroidView(
+                    factory = { context ->
+                        NanoPondView(context, pond).also { view ->
+                            nanoPondView = view
+                            view.setMode(renderMode(viewModel.isRunning))
+                            view.post { view.invalidate() }
+                        }
+                    },
+                    onRelease = { view ->
+                        view.setMode(NanoPondView.State.PAUSED)
+                        if (nanoPondView === view) nanoPondView = null
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 
@@ -264,6 +277,8 @@ class NanoPondActivity : ComponentActivity() {
         onEdit: () -> Unit,
         onToggleReport: () -> Unit,
         onToggleDetail: () -> Unit,
+        resetEnabled: Boolean,
+        onReset: () -> Unit,
         onHelp: () -> Unit,
         onFeedback: () -> Unit,
         onAbout: () -> Unit
@@ -318,6 +333,14 @@ class NanoPondActivity : ComponentActivity() {
                         onClick = {
                             menuExpanded = false
                             onToggleDetail()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reset_title)) },
+                        enabled = resetEnabled,
+                        onClick = {
+                            menuExpanded = false
+                            onReset()
                         }
                     )
                     DropdownMenuItem(
@@ -409,7 +432,30 @@ class NanoPondActivity : ComponentActivity() {
 
 private data class CellEditorTarget(val x: Int, val y: Int, val hex: String)
 
-internal enum class InfoDialog { Help, About }
+internal enum class AppDialog { Help, About, ResetConfirmation }
+
+@Composable
+private fun ResetConfirmationDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.reset_dialog_title)) },
+        text = { Text(stringResource(R.string.reset_dialog_message)) },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag(RESET_CONFIRM_TAG)
+            ) {
+                Text(stringResource(R.string.reset_title))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        }
+    )
+}
 
 @Composable
 private fun HelpDialog(onDismiss: () -> Unit) {
@@ -485,3 +531,4 @@ private fun AboutDialog(onDismiss: () -> Unit) {
 
 internal const val HELP_CONTENT_TAG = "help_content"
 internal const val ABOUT_CONTENT_TAG = "about_content"
+internal const val RESET_CONFIRM_TAG = "reset_confirm"

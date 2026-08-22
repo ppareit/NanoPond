@@ -27,6 +27,9 @@
     <string name="more_options_title">
         More options
     </string>
+    <string name="reset_title">Reset</string>
+    <string name="reset_dialog_title">Reset simulation?</string>
+    <string name="reset_dialog_message">The current simulation will be permanently discarded.</string>
 
     <string name="hexa_label">Hexa</string>
 

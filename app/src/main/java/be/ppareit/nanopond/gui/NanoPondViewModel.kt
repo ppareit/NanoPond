@@ -14,6 +14,7 @@ class NanoPondViewModel : ViewModel() {
     private var pondState by mutableStateOf<NanoPond?>(null)
     val initializedPond: NanoPond? get() = pondState
     val nanoPond: NanoPond get() = checkNotNull(pondState) { "Pond has not been initialized" }
+    val canReset: Boolean get() = pondState != null
 
     var isRunning by mutableStateOf(true)
         private set
@@ -35,6 +36,14 @@ class NanoPondViewModel : ViewModel() {
             if (running) pond.run() else pond.pauze()
         }
         isRunning = running
+    }
+
+    fun resetPond() {
+        val oldPond = nanoPond
+        oldPond.pauze()
+        pondState = NanoPond(oldPond.pondSizeX, oldPond.pondSizeY).also { pond ->
+            if (isRunning) pond.run()
+        }
     }
 
     internal fun cellsAround(centerX: Int, centerY: Int): List<CellSnapshot> {
