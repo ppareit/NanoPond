@@ -1,3 +1,14 @@
+Version 3.1.0 (20/08/2026)
+  + Add light and dark themes
+  + Add reset action
+  + Add cell genome editor with aligned disassembly and hexdump views
+  * Modernize the interface with Jetpack Compose and two-sided drawers
+  * Preserve the simulation across configuration changes
+  * Improve pond sizing, cell colors, app bar behavior, and artwork
+  * Update Android, Gradle, Kotlin, and library versions
+  * Add unit tests, UI smoke tests, and Play Store listing metadata
+  * Fix simulation lifecycle, drawing, report, and genome validation issues
+
 Version 3.0.0 (26/12/2024)
   * Move project to Kotlin
   * Updated libraries
@@ -29,4 +40,3 @@ Version 1.1 (02/01/2016)
   * Use matrices to handle panning and scaling
   * Fix resizing when keyboard is displayed
   * Bug fixes
-
