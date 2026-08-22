@@ -1,17 +1,13 @@
 package be.ppareit.nanopond.gui
 
 import android.app.AlertDialog
-import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.text.util.Linkify
 import android.view.View
 import android.webkit.WebView
-import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -57,8 +53,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import be.ppareit.android.openRawTextFile
 import be.ppareit.nanopond.R
 import be.ppareit.nanopond.core.NanoPond
-import be.ppareit.nanopond.core.isValidGenomeHex
-import net.vrallev.android.cat.Cat
+import be.ppareit.nanopond.core.toGenomeHex
 import java.io.IOException
 
 class NanoPondActivity : ComponentActivity() {
@@ -90,6 +85,7 @@ class NanoPondActivity : ComponentActivity() {
         ) {
             val drawers = rememberTwoSidedDrawerState()
             var pondView by remember { mutableStateOf<NanoPondView?>(null) }
+            var editorTarget by remember { mutableStateOf<CellEditorTarget?>(null) }
 
             Scaffold(
                 topBar = {
@@ -101,7 +97,16 @@ class NanoPondActivity : ComponentActivity() {
                             viewModel.toggleRunning()
                             pondView?.setMode(renderMode(viewModel.isRunning))
                         },
-                        onEdit = { createEditCellDialog()?.show() },
+                        onEdit = {
+                            val view = pondView
+                            if (view == null || !view.isCellActive) {
+                                Toast.makeText(this, R.string.no_cell_active_msg, Toast.LENGTH_LONG).show()
+                            } else {
+                                val x = view.activeCellCol
+                                val y = view.activeCellRow
+                                editorTarget = CellEditorTarget(x, y, nanoPond.pond[x][y].genome.copyOf().toGenomeHex())
+                            }
+                        },
                         onToggleReport = drawers::toggleLeft,
                         onToggleDetail = drawers::toggleRight,
                         onHelp = ::showHelpDialog,
@@ -167,6 +172,22 @@ class NanoPondActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
+            editorTarget?.let { target ->
+                CellEditorDialog(
+                    initialHex = target.hex,
+                    cellsAround = { viewModel.cellsAround(target.x, target.y) },
+                    isRunning = viewModel.isRunning,
+                    onToggleRun = {
+                        viewModel.toggleRunning()
+                        pondView?.setMode(renderMode(viewModel.isRunning))
+                    },
+                    onDismiss = { editorTarget = null },
+                    onSave = { genome ->
+                        viewModel.saveCellGenome(target.x, target.y, genome)
+                        editorTarget = null
+                    }
+                )
             }
         }
     }
@@ -354,38 +375,6 @@ class NanoPondActivity : ComponentActivity() {
         )
     }
 
-    private fun createEditCellDialog(): Dialog? {
-        Cat.d("Creating the edit cell dialog")
-        val view = nanoPondView
-        if (view == null || !view.isCellActive) {
-            Toast.makeText(this, R.string.no_cell_active_msg, Toast.LENGTH_LONG).show()
-            return null
-        }
-        val dialog = Dialog(this)
-        dialog.setContentView(R.layout.editcell)
-        dialog.setTitle(R.string.edit_title)
-        val hexaText = dialog.findViewById<TextView>(R.id.hexa_edit)
-        val okButton = dialog.findViewById<Button>(R.id.ok)
-        val activeX = view.activeCellCol
-        val activeY = view.activeCellRow
-        val activeCell = nanoPond.pond[activeX][activeY]
-        hexaText.text = activeCell.hexa
-        hexaText.addTextChangedListener(object : TextWatcher {
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                okButton.isEnabled = isValidGenomeHex(s)
-            }
-
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-
-            override fun afterTextChanged(s: Editable) {}
-        })
-        okButton.setOnClickListener {
-            activeCell.setGenome(hexaText.text.toString())
-            dialog.dismiss()
-        }
-        return dialog
-    }
-
     override fun onPause() {
         nanoPondView?.setMode(NanoPondView.State.PAUSED)
         super.onPause()
@@ -414,3 +403,5 @@ class NanoPondActivity : ComponentActivity() {
         private val PANEL_COLOR = Color(0xDD1F2933)
     }
 }
+
+private data class CellEditorTarget(val x: Int, val y: Int, val hex: String)

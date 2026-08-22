@@ -41,6 +41,19 @@ internal fun ByteArray.disassemble(): String = buildString {
     }
 }
 
+/** Converts a hexadecimal draft to a complete STOP-padded NanoPond genome. */
+internal fun String.toPaddedGenome(): ByteArray {
+    require(length <= NanoPond.POND_DEPTH) { "A genome can contain at most ${NanoPond.POND_DEPTH} instructions" }
+    require(all { it.digitToIntOrNull(16) != null }) { "A genome must contain only hexadecimal digits" }
+    return ByteArray(NanoPond.POND_DEPTH) { index ->
+        if (index < length) this[index].digitToInt(16).toByte() else 0xf.toByte()
+    }
+}
+
+internal fun ByteArray.toGenomeHex(): String = buildString(size) {
+    this@toGenomeHex.forEach { append(HEX_DIGITS[it.toInt() and 0xf].uppercaseChar()) }
+}
+
 private val INSTRUCTION_NAME_WIDTH = Instruction.entries.maxOf { it.name.length }
 private const val HEX_DIGITS = "0123456789abcdef"
 private const val NIBBLES_PER_GROUP = 4

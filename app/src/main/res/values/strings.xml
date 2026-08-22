@@ -18,6 +18,9 @@
     <string name="run_title">
         Run
     </string>
+    <string name="play_title">
+        Play
+    </string>
     <string name="pause_title">
         Pause
     </string>

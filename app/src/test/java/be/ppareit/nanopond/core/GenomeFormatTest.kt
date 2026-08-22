@@ -1,9 +1,30 @@
 package be.ppareit.nanopond.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GenomeFormatTest {
+
+    @Test
+    fun parsesHexDraftAndPadsWithStop() {
+        val genome = "0aF".toPaddedGenome()
+
+        assertEquals(NanoPond.POND_DEPTH, genome.size)
+        assertArrayEquals(byteArrayOf(0, 10, 15), genome.copyOfRange(0, 3))
+        assertTrue(genome.drop(3).all { it == 15.toByte() })
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsMoreThanMaximumGenomeLength() {
+        "A".repeat(NanoPond.POND_DEPTH + 1).toPaddedGenome()
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonHexDraft() {
+        "01G".toPaddedGenome()
+    }
 
     @Test
     fun groupsInFoursTwoGroupsPerLineWithDecimalOffsets() {
