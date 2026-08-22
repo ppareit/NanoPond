@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0F4B6B"/>
+  <defs>
+    <g id="nanobot" fill="#FFFFFF">
+      <path d="M-25-39-35-54M25-39 35-54" fill="none" stroke="#FFFFFF"
+          stroke-linecap="round" stroke-width="7"/>
+      <path fill-rule="evenodd"
+          d="M-42-9A42 37 0 0 1 42-9V2H-42ZM-21-18a5 5 0 1 0 10 0 5 5 0 1 0-10 0ZM11-18a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z"/>
+      <path d="M-42 8H42V55Q42 66 31 66H-31Q-42 66-42 55Z"/>
+      <path d="M-55 14V52M55 14V52M-22 62V84M22 62V84" fill="none"
+          stroke="#FFFFFF" stroke-linecap="round" stroke-width="18"/>
+    </g>
+  </defs>
+  <use href="#nanobot" transform="translate(161 166) rotate(-45) scale(.86)"/>
+  <use href="#nanobot" transform="translate(351 166) rotate(45) scale(.86)"/>
+  <use href="#nanobot" transform="translate(256 347) rotate(105) scale(.86)"/>
+</svg>

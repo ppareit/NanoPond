@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- The eye subpaths are transparent holes in each single-color head. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-45"
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="-14"
+        android:translateY="-11">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M49,45L47,42M59,45L61,42"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.5" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M46,51A8,7 0,0 1,62 51L62,53L46,53ZM50,49A1,1 0,1 0,50 51A1,1 0,1 0,50 49ZM58,49A1,1 0,1 0,58 51A1,1 0,1 0,58 49Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46,54L62,54L62,63Q62,65 60,65L48,65Q46,65 46,63Z" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M43.5,55L43.5,62M64.5,55L64.5,62M50,64L50,68M58,64L58,68"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.5" />
+    </group>
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="45"
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="14"
+        android:translateY="-11">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M49,45L47,42M59,45L61,42"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.5" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M46,51A8,7 0,0 1,62 51L62,53L46,53ZM50,49A1,1 0,1 0,50 51A1,1 0,1 0,50 49ZM58,49A1,1 0,1 0,58 51A1,1 0,1 0,58 49Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46,54L62,54L62,63Q62,65 60,65L48,65Q46,65 46,63Z" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M43.5,55L43.5,62M64.5,55L64.5,62M50,64L50,68M58,64L58,68"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.5" />
+    </group>
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="105"
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateY="14">
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M49,45L47,42M59,45L61,42"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.5" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M46,51A8,7 0,0 1,62 51L62,53L46,53ZM50,49A1,1 0,1 0,50 51A1,1 0,1 0,50 49ZM58,49A1,1 0,1 0,58 51A1,1 0,1 0,58 49Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46,54L62,54L62,63Q62,65 60,65L48,65Q46,65 46,63Z" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M43.5,55L43.5,62M64.5,55L64.5,62M50,64L50,68M58,64L58,68"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.5" />
+    </group>
+</vector>
