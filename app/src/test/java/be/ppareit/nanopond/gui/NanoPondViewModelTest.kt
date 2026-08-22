@@ -1,0 +1,42 @@
+package be.ppareit.nanopond.gui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class NanoPondViewModelTest {
+    @Test fun cellsAroundWrapAtEveryBoundary() {
+        val viewModel = NanoPondViewModel()
+        viewModel.initializePond(28, 20, 1f)
+        val pond = viewModel.nanoPond
+        pond.pauze()
+        val lastCol = pond.pondSizeX - 1
+        val lastRow = pond.pondSizeY - 1
+        pond.pond[lastCol - 1][lastRow - 1].genome[0] = 1
+        pond.pond[0][0].genome[0] = 2
+        pond.pond[1][1].genome[0] = 3
+
+        assertEquals(1, viewModel.cellsAround(0, 0).first().genome[0].toInt())
+        assertEquals(2, viewModel.cellsAround(0, 0)[12].genome[0].toInt())
+        assertEquals(3, viewModel.cellsAround(lastCol, lastRow).last().genome[0].toInt())
+    }
+
+    @Test fun runPauseIsSafeBeforeAndAfterInitialization() {
+        val viewModel = NanoPondViewModel()
+
+        viewModel.toggleRunning()
+        assertEquals(false, viewModel.isRunning)
+        viewModel.initializePond(40, 24, 2f)
+        assertEquals(5, viewModel.nanoPond.pondSizeX)
+        assertEquals(3, viewModel.nanoPond.pondSizeY)
+
+        viewModel.toggleRunning()
+        assertEquals(true, viewModel.isRunning)
+        viewModel.toggleRunning()
+    }
+
+    @Test fun pondSizingUsesFourDpCellsAndClampsTinyAreas() {
+        assertEquals(25 to 50, pondDimensions(200, 400, 2f))
+        assertEquals(75 to 25, pondDimensions(600, 200, 2f))
+        assertEquals(1 to 1, pondDimensions(1, 1, 3f))
+    }
+}

@@ -8,18 +8,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CellEditorTest {
-    @Test fun cellsAroundWrapAtEveryBoundary() {
-        val viewModel = NanoPondViewModel()
-        viewModel.nanoPond.pauze()
-        viewModel.nanoPond.pond[NanoPond.POND_SIZE_X - 2][NanoPond.POND_SIZE_Y - 2].genome[0] = 1
-        viewModel.nanoPond.pond[0][0].genome[0] = 2
-        viewModel.nanoPond.pond[1][1].genome[0] = 3
-
-        assertEquals(1, viewModel.cellsAround(0, 0).first().genome[0].toInt())
-        assertEquals(2, viewModel.cellsAround(0, 0)[12].genome[0].toInt())
-        assertEquals(3, viewModel.cellsAround(NanoPond.POND_SIZE_X - 1, NanoPond.POND_SIZE_Y - 1).last().genome[0].toInt())
-    }
-
     @Test fun keypadReplacesSelectionAndBackspacesAtCursor() {
         val replaced = insertHex(TextFieldValue(normalizeGenomeInput("1234"), TextRange(1, 3)), "A")
         assertEquals("1A4" + "F".repeat(NanoPond.POND_DEPTH - 3), replaced.text)

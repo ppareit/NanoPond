@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import be.ppareit.nanopond.core.NanoPond
 import be.ppareit.nanopond.gui.NanoPondActivity
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -135,6 +136,17 @@ class NanoPondActivityTest {
         }
     }
 
+    @Test
+    fun pondDimensionsComeFromRenderedContentArea() {
+        waitForAppContent()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val contentSize = requireNotNull(activity.pondDrawableSize)
+            val targetCellPx = 4f * activity.resources.displayMetrics.density
+            assertEquals(maxOf(1, (contentSize.first / targetCellPx).toInt()), activity.nanoPond.pondSizeX)
+            assertEquals(maxOf(1, (contentSize.second / targetCellPx).toInt()), activity.nanoPond.pondSizeY)
+        }
+    }
+
     private fun waitForAppContent() {
         composeRule.waitUntil(timeoutMillis = 10_000) {
             try {
@@ -142,6 +154,13 @@ class NanoPondActivityTest {
             } catch (_: IllegalStateException) {
                 false
             }
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            var laidOut = false
+            composeRule.activityRule.scenario.onActivity { activity ->
+                laidOut = activity.pondDrawableSize?.let { (w, h) -> w > 0 && h > 0 } == true
+            }
+            laidOut
         }
     }
 

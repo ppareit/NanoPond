@@ -7,7 +7,7 @@ class NanoPondReportTest {
 
     @Test
     fun getReportAggregatesOnlyActiveCells() {
-        val nanoPond = NanoPond()
+        val nanoPond = NanoPond(160, 120)
         nanoPond.pond[0][0].energy = 10
         nanoPond.pond[0][0].generation = 1
         nanoPond.pond[1][0].energy = 20
@@ -26,7 +26,7 @@ class NanoPondReportTest {
 
     @Test
     fun getReportResetsPerReportCounters() {
-        val nanoPond = NanoPond()
+        val nanoPond = NanoPond(160, 120)
         nanoPond.statCounters.viableCellsKilled = 2
         nanoPond.statCounters.viableCellsReplaced = 3
         nanoPond.statCounters.viableCellShares = 4

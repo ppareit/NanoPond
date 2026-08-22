@@ -107,7 +107,6 @@ internal fun TwoSidedModalDrawer(
     windowInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
     leftDrawerContent: @Composable ColumnScope.() -> Unit,
     rightDrawerContent: @Composable ColumnScope.() -> Unit,
-    contentModifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     val contentDirection = LocalLayoutDirection.current
@@ -120,7 +119,7 @@ internal fun TwoSidedModalDrawer(
         Box(modifier = modifier) {
             CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
                 Box(
-                    modifier = contentModifier
+                    modifier = Modifier
                         .fillMaxSize()
                         .dismissDrawerOnInteraction(state)
                 ) {

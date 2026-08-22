@@ -38,6 +38,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,7 +56,9 @@ import be.ppareit.android.openRawTextFile
 import be.ppareit.nanopond.R
 import be.ppareit.nanopond.core.NanoPond
 import be.ppareit.nanopond.core.toGenomeHex
+import kotlinx.coroutines.delay
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 
 class NanoPondActivity : ComponentActivity() {
 
@@ -62,7 +66,12 @@ class NanoPondActivity : ComponentActivity() {
 
     val nanoPond: NanoPond get() = viewModel.nanoPond
 
-    private var nanoPondView: NanoPondView? = null
+    /** Size in pixels of the area the pond is drawn in, or null before the view exists. */
+    internal val pondDrawableSize: Pair<Int, Int>?
+        get() = nanoPondView?.let { it.width to it.height }
+
+    /** The view rendering the pond, or null until the composition has created it. */
+    private var nanoPondView by mutableStateOf<NanoPondView?>(null)
 
     public override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.AppTheme)
@@ -84,7 +93,6 @@ class NanoPondActivity : ComponentActivity() {
             )
         ) {
             val drawers = rememberTwoSidedDrawerState()
-            var pondView by remember { mutableStateOf<NanoPondView?>(null) }
             var editorTarget by remember { mutableStateOf<CellEditorTarget?>(null) }
 
             Scaffold(
@@ -95,10 +103,10 @@ class NanoPondActivity : ComponentActivity() {
                         isRunning = viewModel.isRunning,
                         onToggleRun = {
                             viewModel.toggleRunning()
-                            pondView?.setMode(renderMode(viewModel.isRunning))
+                            nanoPondView?.setMode(renderMode(viewModel.isRunning))
                         },
                         onEdit = {
-                            val view = pondView
+                            val view = nanoPondView
                             if (view == null || !view.isCellActive) {
                                 Toast.makeText(this, R.string.no_cell_active_msg, Toast.LENGTH_LONG).show()
                             } else {
@@ -116,7 +124,8 @@ class NanoPondActivity : ComponentActivity() {
                 },
                 containerColor = Color.Black
             ) { paddingValues ->
-                Box(
+                // pond is sized from the area it is drawn in, so we wait with creation till drawn
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(Color.Black)
@@ -124,52 +133,20 @@ class NanoPondActivity : ComponentActivity() {
                             top = paddingValues.calculateTopPadding(),
                             bottom = paddingValues.calculateBottomPadding()
                         )
+                        .testTag(POND_TAG)
                 ) {
-                    TwoSidedModalDrawer(
-                        state = drawers,
-                        leftDrawerModifier = Modifier.panelWidth(),
-                        rightDrawerModifier = Modifier.panelWidth(),
-                        drawerContainerColor = PANEL_COLOR,
-                        contentModifier = Modifier.testTag(POND_TAG),
-                        leftDrawerContent = {
-                            DrawerPanelContent(
-                                title = stringResource(R.string.report)
-                            ) {
-                                ReportPanel(
-                                    nanoPond = nanoPond,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        },
-                        rightDrawerContent = {
-                            DrawerPanelContent(
-                                title = stringResource(R.string.detail)
-                            ) {
-                                val currentPondView = pondView
-                                if (currentPondView != null) {
-                                    DetailPanel(
-                                        nanoPond = nanoPond,
-                                        pondView = currentPondView,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                            }
-                        }
-                    ) {
-                        AndroidView(
-                            factory = { context ->
-                                val view = NanoPondView(context, nanoPond)
-                                nanoPondView = view
-                                pondView = view
-                                view.setMode(renderMode(viewModel.isRunning))
-                                view
-                            },
-                            onRelease = { view ->
-                                view.setMode(NanoPondView.State.PAUSED)
-                                if (nanoPondView === view) nanoPondView = null
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                    val widthPx = constraints.maxWidth
+                    val heightPx = constraints.maxHeight
+                    val density = LocalDensity.current.density
+                    // here we initialize the pond, once width, height and density have settled!
+                    LaunchedEffect(widthPx, heightPx, density) {
+                        delay(POND_SIZE_SETTLE_MS)
+                        viewModel.initializePond(widthPx, heightPx, density)
+                    }
+
+                    // if Pond is initialized, we can render it
+                    viewModel.initializedPond?.let { pond ->
+                        PondContent(pond = pond, drawers = drawers)
                     }
                 }
             }
@@ -180,7 +157,7 @@ class NanoPondActivity : ComponentActivity() {
                     isRunning = viewModel.isRunning,
                     onToggleRun = {
                         viewModel.toggleRunning()
-                        pondView?.setMode(renderMode(viewModel.isRunning))
+                        nanoPondView?.setMode(renderMode(viewModel.isRunning))
                     },
                     onDismiss = { editorTarget = null },
                     onSave = { genome ->
@@ -192,6 +169,48 @@ class NanoPondActivity : ComponentActivity() {
         }
     }
 
+    @Composable
+    private fun PondContent(
+        pond: NanoPond,
+        drawers: TwoSidedDrawerState
+    ) {
+        TwoSidedModalDrawer(
+            state = drawers,
+            leftDrawerModifier = Modifier.panelWidth(),
+            rightDrawerModifier = Modifier.panelWidth(),
+            drawerContainerColor = PANEL_COLOR,
+            leftDrawerContent = {
+                DrawerPanelContent(title = stringResource(R.string.report)) {
+                    ReportPanel(nanoPond = pond, modifier = Modifier.fillMaxSize())
+                }
+            },
+            rightDrawerContent = {
+                DrawerPanelContent(title = stringResource(R.string.detail)) {
+                    nanoPondView?.let { view ->
+                        DetailPanel(
+                            nanoPond = pond,
+                            pondView = view,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+            }
+        ) {
+            AndroidView(
+                factory = { context ->
+                    NanoPondView(context, pond).also { view ->
+                        nanoPondView = view
+                        view.setMode(renderMode(viewModel.isRunning))
+                    }
+                },
+                onRelease = { view ->
+                    view.setMode(NanoPondView.State.PAUSED)
+                    if (nanoPondView === view) nanoPondView = null
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
 
     @Composable
     private fun DrawerPanelContent(
@@ -389,6 +408,9 @@ class NanoPondActivity : ComponentActivity() {
         if (running) NanoPondView.State.RUNNING else NanoPondView.State.PAUSED
 
     companion object {
+        /** How long the pond area must keep its size before the pond is built for it. */
+        private val POND_SIZE_SETTLE_MS = 250.milliseconds
+
         const val POND_TAG = "pond"
 
 

@@ -23,7 +23,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -38,19 +37,13 @@ private const val MAX_SCALE = 40.0f
 
 class NanoPondView(
     context: Context,
-    private val nanoPond: NanoPond,
-    attrs: AttributeSet? = null
-) : GameLoopView(context, attrs) {
-
-    constructor(context: Context, attrs: AttributeSet) : this(
-        context,
-        (context as NanoPondActivity).nanoPond,
-        attrs
-    )
+    private val nanoPond: NanoPond
+) : GameLoopView(context) {
 
     private var state = State.PAUSED
 
-    private val canvasPaint = Paint().apply { color = 0xff888888.toInt() }
+    // Shown around the pond when it does not fill the view, e.g. after a rotation.
+    private val canvasPaint = Paint().apply { color = 0xff555555.toInt() }
     private val backgroundPaint = Paint().apply { color = 0xff000000.toInt() }
     private val cellPaint = Paint()
     private val activeCellPaint = Paint().apply { color = 0xff00ffff.toInt() }
@@ -122,7 +115,7 @@ class NanoPondView(
             val r = pts[1].toInt()
             Cat.d("Tapped: $c  $r")
 
-            if (c in 0 until NanoPond.POND_SIZE_X && r in 0 until NanoPond.POND_SIZE_Y) {
+            if (c in 0 until nanoPond.pondSizeX && r in 0 until nanoPond.pondSizeY) {
                 selectedCellCol = c
                 selectedCellRow = r
             }
@@ -169,8 +162,8 @@ class NanoPondView(
 
         val pond = nanoPond.pond
 
-        val cols = NanoPond.POND_SIZE_X
-        val rows = NanoPond.POND_SIZE_Y
+        val cols = nanoPond.pondSizeX
+        val rows = nanoPond.pondSizeY
         val size = 1f
 
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), canvasPaint)
@@ -225,9 +218,10 @@ class NanoPondView(
         Cat.d("size changed")
 
         drawMatrix.reset()
-        drawMatrix.postTranslate(-NanoPond.POND_SIZE_X / 2f, -NanoPond.POND_SIZE_Y / 2f)
+        drawMatrix.postTranslate(-nanoPond.pondSizeX / 2f, -nanoPond.pondSizeY / 2f)
 
-        val scale = 4 * resources.displayMetrics.density
+        // At startup fit screen, but if the screen is rotated the shorter axis decides the scale
+        val scale = minOf(w / nanoPond.pondSizeX.toFloat(), h / nanoPond.pondSizeY.toFloat())
         drawMatrix.postScale(scale, scale)
         Cat.d("Size changed, new scale: $scale")
 
@@ -241,9 +235,3 @@ class NanoPondView(
         }
     }
 }
-
-
-
-
-
-

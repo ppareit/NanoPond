@@ -10,18 +10,29 @@ internal data class CellSnapshot(val genome: ByteArray, val isAlive: Boolean)
 
 class NanoPondViewModel : ViewModel() {
 
-    val nanoPond = NanoPond()
+    private var pondState by mutableStateOf<NanoPond?>(null)
+    val initializedPond: NanoPond? get() = pondState
+    val nanoPond: NanoPond get() = checkNotNull(pondState) { "Pond has not been initialized" }
 
     var isRunning by mutableStateOf(true)
         private set
 
-    init {
-        nanoPond.run()
+    /**
+     * Sizes the pond to the area it will be drawn in. Only the first call has an effect
+     */
+    fun initializePond(widthPx: Int, heightPx: Int, density: Float) {
+        if (pondState != null || widthPx <= 0 || heightPx <= 0 || density <= 0f) return
+        val (columns, rows) = pondDimensions(widthPx, heightPx, density)
+        pondState = NanoPond(columns, rows).also { pond ->
+            if (isRunning) pond.run()
+        }
     }
 
     fun toggleRunning() {
         val running = !isRunning
-        if (running) nanoPond.run() else nanoPond.pauze()
+        pondState?.let { pond ->
+            if (running) pond.run() else pond.pauze()
+        }
         isRunning = running
     }
 
@@ -30,8 +41,8 @@ class NanoPondViewModel : ViewModel() {
 
         for (yOffset in -2..2) {
             for (xOffset in -2..2) {
-                val x = Math.floorMod(centerX + xOffset, NanoPond.POND_SIZE_X)
-                val y = Math.floorMod(centerY + yOffset, NanoPond.POND_SIZE_Y)
+                val x = Math.floorMod(centerX + xOffset, nanoPond.pondSizeX)
+                val y = Math.floorMod(centerY + yOffset, nanoPond.pondSizeY)
                 val cell = nanoPond.pond[x][y]
 
                 cells += CellSnapshot(
@@ -55,6 +66,14 @@ class NanoPondViewModel : ViewModel() {
     }
 
     override fun onCleared() {
-        nanoPond.pauze()
+        pondState?.pauze()
     }
+}
+
+internal fun pondDimensions(widthPx: Int, heightPx: Int, density: Float): Pair<Int, Int> {
+    require(widthPx > 0 && heightPx > 0) { "Available size must be positive" }
+    require(density > 0f) { "Density must be positive" }
+    val targetCellPx = 4f * density
+    return maxOf(1, (widthPx / targetCellPx).toInt()) to
+        maxOf(1, (heightPx / targetCellPx).toInt())
 }

@@ -45,8 +45,6 @@ public class NanoPond {
      * energy is introduced. Comment this out for no variation in inflow rate.
      */
     public static final int INFLOW_RATE_VARIATION = 8000;
-    public static final int POND_SIZE_X = 160;
-    public static final int POND_SIZE_Y = 120;
     /*
      * Maximum genome size.
      */
@@ -78,7 +76,9 @@ public class NanoPond {
     }
 
     /* The pond is a 2D array of cells */
-    public  Cell[][] pond = new Cell[POND_SIZE_X][POND_SIZE_Y];
+    public final int pondSizeX;
+    public final int pondSizeY;
+    public final Cell[][] pond;
     private static MTRandom rg = new MTRandom();
 
     /**
@@ -126,8 +126,8 @@ public class NanoPond {
         long totalEnergy = 0;
         long totalViableReplicators = 0;
         long maxGeneration = 0;
-        for (int i = 0; i < POND_SIZE_X; i++) {
-            for (int j = 0; j < POND_SIZE_Y; j++) {
+        for (int i = 0; i < pondSizeX; i++) {
+            for (int j = 0; j < pondSizeY; j++) {
                 Cell c = pond[i][j];
                 if (c.energy > 0) {
                     totalActiveCells++;
@@ -174,13 +174,13 @@ public class NanoPond {
     public Cell getNeighbor(int x, int y, Direction dir) {
         switch (dir) {
             case LEFT:
-                return x != 0 ? pond[x - 1][y] : pond[POND_SIZE_X - 1][y];
+                return x != 0 ? pond[x - 1][y] : pond[pondSizeX - 1][y];
             case RIGHT:
-                return (x < (POND_SIZE_X - 1)) ? pond[x + 1][y] : pond[0][y];
+                return (x < (pondSizeX - 1)) ? pond[x + 1][y] : pond[0][y];
             case UP:
-                return y != 0 ? pond[x][y - 1] : pond[x][POND_SIZE_Y - 1];
+                return y != 0 ? pond[x][y - 1] : pond[x][pondSizeY - 1];
             case DOWN:
-                return (y < (POND_SIZE_Y - 1)) ? pond[x][y + 1] : pond[x][0];
+                return (y < (pondSizeY - 1)) ? pond[x][y + 1] : pond[x][0];
             default:
                 throw new RuntimeException("Unknown direction!");
         }
@@ -212,9 +212,15 @@ public class NanoPond {
     /**
      * Constructor of the world : fill all genomes with 512 STOP's
      */
-    public NanoPond() {
-        for (int i = 0; i < POND_SIZE_X; i++) {
-            for (int j = 0; j < POND_SIZE_Y; j++) {
+    public NanoPond(int pondSizeX, int pondSizeY) {
+        if (pondSizeX <= 0 || pondSizeY <= 0) {
+            throw new IllegalArgumentException("Pond dimensions must be positive");
+        }
+        this.pondSizeX = pondSizeX;
+        this.pondSizeY = pondSizeY;
+        pond = new Cell[pondSizeX][pondSizeY];
+        for (int i = 0; i < pondSizeX; i++) {
+            for (int j = 0; j < pondSizeY; j++) {
                 pond[i][j] = new Cell();
             }
         }
@@ -287,8 +293,8 @@ public class NanoPond {
          * every INFLOW_FREQUENCY clock ticks.
          */
         if (clock % INFLOW_FREQUENCY == 0) {
-            int x = rg.nextInt(POND_SIZE_X);
-            int y = rg.nextInt(POND_SIZE_Y);
+            int x = rg.nextInt(pondSizeX);
+            int y = rg.nextInt(pondSizeY);
 
             pond[x][y].ID = cellIdCounter;
             pond[x][y].parentID = 0;
@@ -301,8 +307,8 @@ public class NanoPond {
         }
 
         /* Pick a random cell to execute */
-        int x = rg.nextInt(POND_SIZE_X);
-        int y = rg.nextInt(POND_SIZE_Y);
+        int x = rg.nextInt(pondSizeX);
+        int y = rg.nextInt(pondSizeY);
         Cell c = pond[x][y];
 
         /* Reset VM */
