@@ -14,6 +14,8 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import be.ppareit.nanopond.core.NanoPond
 import be.ppareit.nanopond.gui.NanoPondActivity
+import be.ppareit.nanopond.gui.ABOUT_CONTENT_TAG
+import be.ppareit.nanopond.gui.HELP_CONTENT_TAG
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -61,6 +63,26 @@ class NanoPondActivityTest {
         composeRule.onNodeWithContentDescription("More options").performClick()
         composeRule.onNodeWithText("Hide Detail").performClick()
         composeRule.onNodeWithText("Detail").assertDoesNotExist()
+    }
+
+    @Test
+    fun helpDialogOpensAndDismisses() {
+        waitForAppContent()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("Help").performClick()
+        composeRule.onNodeWithTag(HELP_CONTENT_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("OK").performClick()
+        composeRule.onNodeWithTag(HELP_CONTENT_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun aboutDialogOpensAndDismisses() {
+        waitForAppContent()
+        composeRule.onNodeWithContentDescription("More options").performClick()
+        composeRule.onNodeWithText("About").performClick()
+        composeRule.onNodeWithTag(ABOUT_CONTENT_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("OK").performClick()
+        composeRule.onNodeWithTag(ABOUT_CONTENT_TAG).assertDoesNotExist()
     }
 
     @Test

@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.material3.DrawerDefaults
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -152,6 +153,13 @@ internal fun TwoSidedModalDrawer(
                                 }
                             )
                     )
+                    if (state.openSide != null) {
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)
+                            )
+                        )
+                    }
                 }
             }
 
@@ -160,7 +168,7 @@ internal fun TwoSidedModalDrawer(
                     modifier = leftDrawerModifier
                         .align(Alignment.CenterStart)
                         .horizontalSwipe(rightwards = false, onSwipe = state::close),
-                    shape = DrawerDefaults.shape,
+                    shape = RectangleShape,
                     drawerContainerColor = drawerContainerColor,
                     windowInsets = windowInsets,
                     contentDirection = contentDirection,
@@ -172,7 +180,7 @@ internal fun TwoSidedModalDrawer(
                     modifier = rightDrawerModifier
                         .align(Alignment.CenterEnd)
                         .horizontalSwipe(rightwards = true, onSwipe = state::close),
-                    shape = DrawerDefaults.shape.mirrored(),
+                    shape = RectangleShape,
                     drawerContainerColor = drawerContainerColor,
                     windowInsets = windowInsets,
                     contentDirection = contentDirection,
@@ -221,21 +229,6 @@ private fun goesRightwards(rightwards: Boolean, travelled: Float) =
     if (rightwards) travelled > 0f else travelled < 0f
 
 private val EDGE_SWIPE_WIDTH = 48.dp
-
-/**
- * Swaps the start and end corners. This whole component lays out left to right, so the
- * drawer shape, which is rounded on the end side, needs mirroring for the right drawer.
- */
-private fun Shape.mirrored(): Shape = when (this) {
-    is CornerBasedShape -> copy(
-        topStart = topEnd,
-        topEnd = topStart,
-        bottomEnd = bottomStart,
-        bottomStart = bottomEnd
-    )
-
-    else -> this
-}
 
 @Composable
 private fun DrawerSurface(

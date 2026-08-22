@@ -186,12 +186,14 @@ private fun EditorControls(value: TextFieldValue, onValueChange: (TextFieldValue
                     },
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
                     textStyle = TextStyle(
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = FontFamily.Monospace,
                         fontSize = if (wideInput) 15.sp else 18.sp,
                         textAlign = TextAlign.End
                     ),
-                    modifier = Modifier.fillMaxWidth().background(Color(0xFF263331), RoundedCornerShape(4.dp))
+                    modifier = Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
                         .padding(12.dp).focusRequester(focusRequester).testTag(GENOME_FIELD_TAG)
                 )
             }

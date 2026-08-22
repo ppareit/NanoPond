@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -118,15 +117,17 @@ private fun StackedInfoList(rows: List<InfoRow>, modifier: Modifier = Modifier) 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(ROW_BACKGROUND_COLOR)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(horizontal = 8.dp)
             ) {
                 Text(
                     text = row.label,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
                     text = row.value,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.End,
                     style = row.valueStyle()
@@ -141,18 +142,20 @@ private fun HorizontalInfoTable(rows: List<InfoRow>, modifier: Modifier = Modifi
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .background(ROW_BACKGROUND_COLOR)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 8.dp)
     ) {
         rows.forEach { row ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = row.label,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(LABEL_COLUMN_WEIGHT),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
                     text = row.value,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .weight(VALUE_COLUMN_WEIGHT)
                         .padding(start = HORIZONTAL_COLUMN_GAP),
@@ -171,7 +174,6 @@ private fun InfoRow.valueStyle(): TextStyle = with(MaterialTheme.typography) {
 
 private val INITIAL_REFRESH_DELAY = 1_000.milliseconds
 private val REFRESH_INTERVAL = 100.milliseconds
-private val ROW_BACKGROUND_COLOR = Color(0x7777AAAA)
 private val HORIZONTAL_COLUMN_GAP = 12.dp
 private val ADAPTIVE_LAYOUT_BREAKPOINT = 600.dp
 private const val LABEL_COLUMN_WEIGHT = 5f

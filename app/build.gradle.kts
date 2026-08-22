@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         applicationId = "be.ppareit.nanopond"
-        minSdk = 26
+        minSdk = 27
         targetSdk = 37
         versionCode = 30001
         versionName = "3.0.1"

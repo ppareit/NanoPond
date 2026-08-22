@@ -1,17 +1,14 @@
 package be.ppareit.nanopond.gui
 
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.text.util.Linkify
-import android.view.View
-import android.webkit.WebView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,9 +19,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.ClickableText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -34,9 +36,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,11 +49,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import be.ppareit.android.openRawTextFile
 import be.ppareit.nanopond.R
 import be.ppareit.nanopond.core.NanoPond
@@ -73,6 +82,18 @@ class NanoPondActivity : ComponentActivity() {
     public override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.AppTheme)
         super.onCreate(savedInstanceState)
+        val dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ) { dark },
+            navigationBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ) { dark }
+        )
 
         setContent {
             NanoPondApp()
@@ -81,16 +102,10 @@ class NanoPondActivity : ComponentActivity() {
 
     @Composable
     private fun NanoPondApp() {
-        MaterialTheme(
-            colorScheme = darkColorScheme(
-                primary = BRAND_COLOR,
-                secondary = Color(0xFFFFD166),
-                surface = Color(0xFF15201F),
-                background = Color.Black
-            )
-        ) {
+        NanoPondTheme {
             val drawers = rememberTwoSidedDrawerState()
             var editorTarget by remember { mutableStateOf<CellEditorTarget?>(null) }
+            var openDialog by remember { mutableStateOf<InfoDialog?>(null) }
 
             Scaffold(
                 topBar = {
@@ -114,9 +129,9 @@ class NanoPondActivity : ComponentActivity() {
                         },
                         onToggleReport = drawers::toggleLeft,
                         onToggleDetail = drawers::toggleRight,
-                        onHelp = ::showHelpDialog,
+                        onHelp = { openDialog = InfoDialog.Help },
                         onFeedback = ::sendFeedback,
-                        onAbout = ::showAboutDialog
+                        onAbout = { openDialog = InfoDialog.About }
                     )
                 },
                 containerColor = Color.Black
@@ -163,6 +178,11 @@ class NanoPondActivity : ComponentActivity() {
                     }
                 )
             }
+            when (openDialog) {
+                InfoDialog.Help -> HelpDialog(onDismiss = { openDialog = null })
+                InfoDialog.About -> AboutDialog(onDismiss = { openDialog = null })
+                null -> Unit
+            }
         }
     }
 
@@ -175,7 +195,7 @@ class NanoPondActivity : ComponentActivity() {
             state = drawers,
             leftDrawerModifier = Modifier.panelWidth(),
             rightDrawerModifier = Modifier.panelWidth(),
-            drawerContainerColor = PANEL_COLOR,
+            drawerContainerColor = MaterialTheme.colorScheme.surface,
             leftDrawerContent = {
                 DrawerPanelContent(title = stringResource(R.string.report)) {
                     ReportPanel(nanoPond = pond, modifier = Modifier.fillMaxSize())
@@ -218,13 +238,13 @@ class NanoPondActivity : ComponentActivity() {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BRAND_COLOR)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = title,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     style = MaterialTheme.typography.titleSmall
                 )
             }
@@ -252,11 +272,11 @@ class NanoPondActivity : ComponentActivity() {
 
         val title: @Composable () -> Unit = { Text(stringResource(R.string.app_name)) }
         val colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color(0xEE101817),
-            scrolledContainerColor = Color.Unspecified,
-            navigationIconContentColor = Color.Unspecified,
-            titleContentColor = Color.White,
-            actionIconContentColor = Color.White
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            scrolledContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
         )
         val actions: @Composable RowScope.() -> Unit = {
             IconButton(onClick = onToggleRun) {
@@ -340,27 +360,6 @@ class NanoPondActivity : ComponentActivity() {
         return if (checked) "Hide $label" else "Show $label"
     }
 
-    private fun showHelpDialog() {
-        try {
-            val message = resources.openRawTextFile(R.raw.help)
-            val webView = WebView(this)
-            webView.loadDataWithBaseURL(
-                null,
-                message.toString(),
-                "text/html",
-                "utf-8",
-                null
-            )
-            AlertDialog.Builder(this)
-                .setTitle(R.string.help_title)
-                .setView(webView)
-                .setPositiveButton(getText(android.R.string.ok), null)
-                .show()
-        } catch (e: IOException) {
-            e.printStackTrace()
-        }
-    }
-
     private fun sendFeedback() {
         val to = "pieter.pareit@gmail.com"
         val subject = "Nanopond feedback"
@@ -376,19 +375,6 @@ class NanoPondActivity : ComponentActivity() {
         } catch (exception: ActivityNotFoundException) {
             Toast.makeText(this, R.string.unable_to_start_mail_client, Toast.LENGTH_LONG).show()
         }
-    }
-
-    private fun showAboutDialog() {
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.about_dlg_title)
-            .setMessage(R.string.about_dlg_message)
-            .setPositiveButton(getText(android.R.string.ok), null)
-            .create()
-        dialog.show()
-        Linkify.addLinks(
-            dialog.findViewById<View>(android.R.id.message) as TextView,
-            Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES
-        )
     }
 
     override fun onPause() {
@@ -418,9 +404,84 @@ class NanoPondActivity : ComponentActivity() {
 
         private val PANEL_MIN_WIDTH = 160.dp
         private val PANEL_MAX_WIDTH = 320.dp
-        private val BRAND_COLOR = Color(0xFF0F4B6B)
-        private val PANEL_COLOR = Color(0xDD1F2933)
     }
 }
 
 private data class CellEditorTarget(val x: Int, val y: Int, val hex: String)
+
+internal enum class InfoDialog { Help, About }
+
+@Composable
+private fun HelpDialog(onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val html = remember(context, dark) {
+        try {
+            val source = context.resources.openRawTextFile(R.raw.help).toString()
+            val foreground = if (dark) "#E8F1F4" else "#172126"
+            val background = if (dark) "#0B1A22" else "#F9FBFB"
+            val link = if (dark) "#8DCEEE" else "#0F4B6B"
+            "<style>html,body{background:$background;color:$foreground;font-family:sans-serif}" +
+                "a{color:$link}body{padding:8px}</style>$source"
+        } catch (_: IOException) {
+            "<p>Help is unavailable.</p>"
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.help_title)) },
+        text = {
+            AndroidView(
+                factory = { WebView(it).apply { webViewClient = WebViewClient() } },
+                update = { it.loadDataWithBaseURL(null, html, "text/html", "utf-8", null) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 560.dp)
+                    .testTag(HELP_CONTENT_TAG)
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface
+    )
+}
+
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    val message = stringResource(R.string.about_dlg_message)
+    val email = "pieter.pareit@gmail.com"
+    val annotated = buildAnnotatedString {
+        val start = message.indexOf(email)
+        if (start < 0) append(message) else {
+            append(message.substring(0, start))
+            pushStringAnnotation(tag = "email", annotation = "mailto:$email")
+            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)) {
+                append(email)
+            }
+            pop()
+            append(message.substring(start + email.length))
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.about_dlg_title)) },
+        text = {
+            ClickableText(
+                text = annotated,
+                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier.verticalScroll(rememberScrollState()).testTag(ABOUT_CONTENT_TAG),
+                onClick = { offset ->
+                    annotated.getStringAnnotations("email", offset, offset).firstOrNull()
+                        ?.let { uriHandler.openUri(it.item) }
+                }
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface
+    )
+}
+
+internal const val HELP_CONTENT_TAG = "help_content"
+internal const val ABOUT_CONTENT_TAG = "about_content"
