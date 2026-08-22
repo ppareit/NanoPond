@@ -34,6 +34,15 @@ class NanoPondViewModelTest {
         viewModel.toggleRunning()
     }
 
+    @Test fun cellGenomeHexReadsTheSelectedCell() {
+        val viewModel = NanoPondViewModel()
+        viewModel.toggleRunning()
+        viewModel.initializePond(8, 8, 1f)
+        viewModel.nanoPond.pond[1][0].genome[0] = 0x2a
+
+        assertEquals("A" + "F".repeat(63), viewModel.cellGenomeHex(1, 0))
+    }
+
     @Test fun pondSizingUsesFourDpCellsAndClampsTinyAreas() {
         assertEquals(25 to 50, pondDimensions(200, 400, 2f))
         assertEquals(75 to 25, pondDimensions(600, 200, 2f))

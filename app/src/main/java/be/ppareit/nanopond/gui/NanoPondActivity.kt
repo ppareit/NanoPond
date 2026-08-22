@@ -55,16 +55,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import be.ppareit.android.openRawTextFile
 import be.ppareit.nanopond.R
 import be.ppareit.nanopond.core.NanoPond
-import be.ppareit.nanopond.core.toGenomeHex
 import kotlinx.coroutines.delay
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 
 class NanoPondActivity : ComponentActivity() {
 
-    private val viewModel: NanoPondViewModel by viewModels()
-
-    val nanoPond: NanoPond get() = viewModel.nanoPond
+    internal val viewModel: NanoPondViewModel by viewModels()
 
     /** Size in pixels of the area the pond is drawn in, or null before the view exists. */
     internal val pondDrawableSize: Pair<Int, Int>?
@@ -112,7 +109,7 @@ class NanoPondActivity : ComponentActivity() {
                             } else {
                                 val x = view.activeCellCol
                                 val y = view.activeCellRow
-                                editorTarget = CellEditorTarget(x, y, nanoPond.pond[x][y].genome.copyOf().toGenomeHex())
+                                editorTarget = CellEditorTarget(x, y, viewModel.cellGenomeHex(x, y))
                             }
                         },
                         onToggleReport = drawers::toggleLeft,

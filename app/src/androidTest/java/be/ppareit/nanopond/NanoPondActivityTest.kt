@@ -115,8 +115,8 @@ class NanoPondActivityTest {
         lateinit var pondBefore: NanoPond
         var yearBefore = 0L
         composeRule.activityRule.scenario.onActivity { activity ->
-            pondBefore = activity.nanoPond
-            yearBefore = activity.nanoPond.report.year
+            pondBefore = activity.viewModel.nanoPond
+            yearBefore = activity.viewModel.nanoPond.report.year
         }
 
         composeRule.activityRule.scenario.recreate()
@@ -126,9 +126,9 @@ class NanoPondActivityTest {
             assertSame(
                 "the pond is rebuilt on recreation",
                 pondBefore,
-                activity.nanoPond
+                activity.viewModel.nanoPond
             )
-            val yearAfter = activity.nanoPond.report.year
+            val yearAfter = activity.viewModel.nanoPond.report.year
             assertTrue(
                 "the year went backwards: $yearBefore -> $yearAfter",
                 yearAfter >= yearBefore
@@ -142,8 +142,8 @@ class NanoPondActivityTest {
         composeRule.activityRule.scenario.onActivity { activity ->
             val contentSize = requireNotNull(activity.pondDrawableSize)
             val targetCellPx = 4f * activity.resources.displayMetrics.density
-            assertEquals(maxOf(1, (contentSize.first / targetCellPx).toInt()), activity.nanoPond.pondSizeX)
-            assertEquals(maxOf(1, (contentSize.second / targetCellPx).toInt()), activity.nanoPond.pondSizeY)
+            assertEquals(maxOf(1, (contentSize.first / targetCellPx).toInt()), activity.viewModel.nanoPond.pondSizeX)
+            assertEquals(maxOf(1, (contentSize.second / targetCellPx).toInt()), activity.viewModel.nanoPond.pondSizeY)
         }
     }
 

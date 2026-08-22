@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import be.ppareit.nanopond.core.NanoPond
+import be.ppareit.nanopond.core.toGenomeHex
 
 internal data class CellSnapshot(val genome: ByteArray, val isAlive: Boolean)
 
@@ -54,6 +55,9 @@ class NanoPondViewModel : ViewModel() {
 
         return cells
     }
+
+    internal fun cellGenomeHex(x: Int, y: Int): String =
+        nanoPond.pond[x][y].genome.toGenomeHex()
 
     fun saveCellGenome(x: Int, y: Int, genome: ByteArray) {
         val wasRunning = isRunning
